@@ -299,7 +299,7 @@ resource "azurerm_subnet_route_table_association" "spoke_pe_rt_assoc" {
 
 resource "azurerm_key_vault" "spoke_keyvault" {
   count               = var.enable_key_vault ? 1 : 0
-  name                = "m3i-lz-prod-cus-kv"
+  name                = "m3i-lz-prod-cus-keyv"
   location            = var.location
   resource_group_name = azurerm_resource_group.spoke_resource_groups["spoke_kv_rg"].name
   tenant_id           = data.azurerm_client_config.current.tenant_id

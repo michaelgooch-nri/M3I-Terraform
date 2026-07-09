@@ -74,5 +74,5 @@ spoke_nonprod_subscription_id       = "9bdd25f9-1dbe-4784-b629-50d4febb1000"    
 enable_hub_to_spoke_peering        = true
 enable_hub_to_hub_peering          = true
 other_region_hub_vnet_name         = "m3i-hub-prod-eus2-vnet-01"
-other_region_hub_resource_group    = "m3i-hub-prod-rg-vnet-eus2"
+other_region_hub_resource_group    = "m3i-hub-prod-eus2-rg-vnet"
 other_region_hub_subscription_id   = "5f6a8c70-73ff-4df7-88f2-5484fbb14aff"

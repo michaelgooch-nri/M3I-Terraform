@@ -20,19 +20,19 @@ if ($VarFile -ne "") {
 $allRootsOrdered = @(
   "regions/centralus/platform",
   "regions/eastus2/platform",
-  "regions/centralus/spoke-prod",
-  "regions/centralus/spoke-nonprod",
-  "regions/eastus2/spoke-prod",
-  "regions/eastus2/spoke-nonprod"
+  "regions/centralus/lz-prod",
+  "regions/centralus/lz-nonprod",
+  "regions/eastus2/lz-prod",
+  "regions/eastus2/lz-nonprod"
 )
 
 $rootVarFiles = @{
-  "regions/centralus/platform"      = "tfvars/centralus-platform.tfvars"
-  "regions/centralus/spoke-prod"    = "tfvars/centralus-spoke-prod.tfvars"
-  "regions/centralus/spoke-nonprod" = "tfvars/centralus-spoke-nonprod.tfvars"
-  "regions/eastus2/platform"        = "tfvars/eastus2-platform.tfvars"
-  "regions/eastus2/spoke-prod"      = "tfvars/eastus2-spoke-prod.tfvars"
-  "regions/eastus2/spoke-nonprod"   = "tfvars/eastus2-spoke-nonprod.tfvars"
+  "regions/centralus/platform"   = "tfvars/centralus-platform.tfvars"
+  "regions/centralus/lz-prod"    = "tfvars/centralus-lz-prod.tfvars"
+  "regions/centralus/lz-nonprod" = "tfvars/centralus-lz-nonprod.tfvars"
+  "regions/eastus2/platform"     = "tfvars/eastus2-platform.tfvars"
+  "regions/eastus2/lz-prod"      = "tfvars/eastus2-lz-prod.tfvars"
+  "regions/eastus2/lz-nonprod"   = "tfvars/eastus2-lz-nonprod.tfvars"
 }
 
 function Get-RootVarFilePath {

@@ -17,8 +17,8 @@ Optional but recommended:
 - Regions: `centralus`, `eastus2`
 - Subscription model per region:
   - `platform` (hub)
-  - `spoke-prod`
-  - `spoke-nonprod`
+  - `lz-prod`
+  - `lz-nonprod`
 - Architecture pattern: hub-and-spoke with preserved UDR next-hop framework in each regional hub (Azure Firewall resources decommissioned)
 - Cross-subscription peering:
   - Spoke to hub (all spokes)
@@ -38,45 +38,45 @@ Optional but recommended:
 Note:
 - EastUS2 was implemented with `10.99.0.64/26` because `/26` network boundaries must align on increments of 64.
 
-### Spokes
-- CentralUS spoke-prod: `10.100.4.0/22`
-- CentralUS spoke-nonprod: `10.100.8.0/22`
-- EastUS2 spoke-prod: `10.101.4.0/22`
-- EastUS2 spoke-nonprod: `10.101.8.0/22`
+### LZs
+- CentralUS lz-prod: `10.100.4.0/22`
+- CentralUS lz-nonprod: `10.100.8.0/22`
+- EastUS2 lz-prod: `10.101.4.0/22`
+- EastUS2 lz-nonprod: `10.101.8.0/22`
 
 See `IP-SPACE-PLANNING.md` for detailed subnet allocation.
 
 ## Resource Group Layout
 
 ### Platform (Hub) RGs per region
-- VNet RG: `m3i-hub-prod-rg-vnet-<region_abbr>`
-- VM RG: `m3i-hub-prod-rg-vm-<region_abbr>`
-- Key Vault RG: `m3i-hub-prod-rg-kv-<region_abbr>`
-- Firewall RG: `m3i-hub-prod-rg-fw-<region_abbr>`
-- Log Analytics RG: `m3i-hub-prod-rg-laws-<region_abbr>`
-- Recovery Services Vault RG: `m3i-hub-prod-rg-rsv-<region_abbr>`
+- VNet RG: `m3i-hub-prod-<region_abbr>-rg-vnet`
+- VM RG: `m3i-hub-prod-<region_abbr>-rg-vm`
+- Key Vault RG: `m3i-hub-prod-<region_abbr>-rg-kv`
+- Firewall RG: `m3i-hub-prod-<region_abbr>-rg-fw`
+- Log Analytics RG: `m3i-hub-prod-<region_abbr>-rg-laws`
+- Recovery Services Vault RG: `m3i-hub-prod-<region_abbr>-rg-rsv`
 
-### Spoke RGs per region/environment
-- VNet RG: `m3i-spoke-<env>-rg-vnet-<region_abbr>`
-- VM RG: `m3i-spoke-<env>-rg-vm-<region_abbr>`
-- Key Vault RG: `m3i-spoke-<env>-rg-kv-<region_abbr>`
-- DB RG: `m3i-spoke-<env>-rg-db-<region_abbr>`
+### LZ RGs per region/environment
+- VNet RG: `m3i-lz-<env>-<region_abbr>-rg-vnet`
+- VM RG: `m3i-lz-<env>-<region_abbr>-rg-vm`
+- Key Vault RG: `m3i-lz-<env>-<region_abbr>-rg-kv`
+- DB RG: `m3i-lz-<env>-<region_abbr>-rg-db`
 
-## Spoke Subnet CIDR Plan (Current)
+## LZ Subnet CIDR Plan (Current)
 
-- CentralUS spoke-prod
+- CentralUS lz-prod
   - private-endpoints: `10.100.4.0/26`
   - vm: `10.100.4.128/25`
   - db: `10.100.5.0/25`
-- CentralUS spoke-nonprod
+- CentralUS lz-nonprod
   - private-endpoints: `10.100.8.0/26`
   - vm: `10.100.8.128/25`
   - db: `10.100.9.0/25`
-- EastUS2 spoke-prod
+- EastUS2 lz-prod
   - private-endpoints: `10.101.4.0/26`
   - vm: `10.101.4.128/25`
   - db: `10.101.5.0/25`
-- EastUS2 spoke-nonprod
+- EastUS2 lz-nonprod
   - private-endpoints: `10.101.8.0/26`
   - vm: `10.101.8.128/25`
   - db: `10.101.9.0/25`
@@ -97,8 +97,8 @@ See `IP-SPACE-PLANNING.md` for detailed subnet allocation.
 - Azure Bastion host per region in dedicated Bastion VNet/subnet (`AzureBastionSubnet`)
 - Bastion VNet peering model per region:
   - Bastion <-> Hub
-  - Bastion <-> Spoke Prod
-  - Bastion <-> Spoke NonProd
+  - Bastion <-> LZ Prod
+  - Bastion <-> LZ NonProd
 - Log Analytics workspace retained
 - Recovery Services Vault (GRS, cross-region restore enabled) and VM backup policy
 - Backup protection for all hub DC VMs in both regions (4 total with current defaults)
@@ -116,14 +116,14 @@ See `IP-SPACE-PLANNING.md` for detailed subnet allocation.
     - Windows Event logs: Application, System
     - Performance counters: CPU, memory, disk free space/latency, network throughput (60s)
 
-### Spoke Deployments
-- Spoke VNet and subnets (`private-endpoints`, `vm`, `db`)
+### LZ Deployments
+- LZ VNet and subnets (`private-endpoints`, `vm`, `db`)
 - NSGs and subnet associations
 - Route tables and associations for VM/DB/Private Endpoints subnets
 - Default route `0.0.0.0/0` to the configured hub virtual-appliance next hop (auto-resolved from hub remote state output `hub_firewall_private_ip`; optional override with `hub_firewall_private_ip`)
-- Spoke-to-hub peering
+- LZ-to-hub peering
   - `use_remote_gateways = false` (hub VPN gateway is not deployed in current baseline)
-- Key Vault per spoke (optional via flag)
+- Key Vault per LZ (optional via flag)
   - Azure RBAC authorization enabled (`rbac_authorization_enabled = true`)
   - Terraform access policy resources replaced by RBAC role assignments (`Key Vault Secrets Officer`) for deployment identity
 
@@ -153,17 +153,17 @@ M3I-Terraform/
 |- README.md
 |- modules/
 |  |- hub-networking/
-|  |- spoke-networking/
+|  |- lz-networking/
 |  '- vnet-peering/
 '- regions/
    |- centralus/
    |  |- platform/
-   |  |- spoke-prod/
-   |  '- spoke-nonprod/
+   |  |- lz-prod/
+   |  '- lz-nonprod/
    '- eastus2/
       |- platform/
-      |- spoke-prod/
-      '- spoke-nonprod/
+      |- lz-prod/
+      '- lz-nonprod/
 ```
 
 ## Deployment Order
@@ -172,10 +172,10 @@ Run Terraform per root module (each directory is independent state):
 
 1. `regions/centralus/platform`
 2. `regions/eastus2/platform`
-3. `regions/centralus/spoke-prod`
-4. `regions/centralus/spoke-nonprod`
-5. `regions/eastus2/spoke-prod`
-6. `regions/eastus2/spoke-nonprod`
+3. `regions/centralus/lz-prod`
+4. `regions/centralus/lz-nonprod`
+5. `regions/eastus2/lz-prod`
+6. `regions/eastus2/lz-nonprod`
 
 Notes:
 - Spokes use `hub_firewall_private_ip` from per-root tfvars; remote-state hub firewall output remains as fallback.
@@ -216,7 +216,7 @@ Behavior details:
 - Use `-Mode validate-only` for quick dry checks without backend/state access (`terraform init -backend=false` + `terraform validate` across selected roots).
 - Use `-Mode plan` for dry run across selected roots.
 - Use `-Mode apply -AutoApprove` for non-interactive apply.
-- Errors are grouped by operation/root in output (for example: `[FAILURE] [Deployment: selected roots (single pass)][regions/eastus2/spoke-prod] ...`).
+- Errors are grouped by operation/root in output (for example: `[FAILURE] [Deployment: selected roots (single pass)][regions/eastus2/lz-prod] ...`).
 - If one root fails, execution stops so you can fix before continuing.
 
 ## Core Variables to Review
@@ -259,14 +259,15 @@ For full-stack orchestration, prefer `scripts/deploy-two-pass.ps1`.
 | Root Module | Resource Group | Storage Account | State Key | Subscription ID |
 |---|---|---|---|---|
 | CentralUS Platform | m3i-hub-prod-rg-tf-cus | m3ihubprodstortfcus | m3i-platform-cus.tfstate | 4d58273c-5176-4f3b-97d5-8d19d8ff74e8 |
-| CentralUS Spoke Prod | m3i-spoke-prod-rg-tf-cus | m3ispokeprodstortfcus | m3i-spoke-prod-cus.tfstate | 31a0c2bb-b673-4ea4-81c2-335d87ca60f8 |
-| CentralUS Spoke NonProd | m3i-spoke-nonprod-rg-tf-cus | m3ispokenonprodstortfcus | m3i-spoke-nonprod-cus.tfstate | 9bdd25f9-1dbe-4784-b629-50d4febb1000 |
+| CentralUS LZ Prod | m3i-spoke-prod-rg-tf-cus | m3ispokeprodstortfcus | m3i-spoke-prod-cus.tfstate | 31a0c2bb-b673-4ea4-81c2-335d87ca60f8 |
+| CentralUS LZ NonProd | m3i-spoke-nonprod-rg-tf-cus | m3ispokenonprodstortfcus | m3i-spoke-nonprod-cus.tfstate | 9bdd25f9-1dbe-4784-b629-50d4febb1000 |
 | EastUS2 Platform | m3i-hub-prod-rg-tf-eus2 | m3ihubprodstortfeus2 | m3i-platform-eus2.tfstate | 5f6a8c70-73ff-4df7-88f2-5484fbb14aff |
-| EastUS2 Spoke Prod | m3i-spoke-prod-rg-tf-eus2 | m3ispokeprodstortfeus2 | m3i-spoke-prod-eus2.tfstate | 6ab13db0-ee2a-4a60-8a42-f79fd75fe06c |
-| EastUS2 Spoke NonProd | m3i-spoke-nonprod-rg-tf-eus2 | m3ispokenonprodstortfe2 | m3i-spoke-nonprod-eus2.tfstate | e0f7a316-07ce-4882-b779-61329fa5c350 |
+| EastUS2 LZ Prod | m3i-spoke-prod-rg-tf-eus2 | m3ispokeprodstortfeus2 | m3i-spoke-prod-eus2.tfstate | 6ab13db0-ee2a-4a60-8a42-f79fd75fe06c |
+| EastUS2 LZ NonProd | m3i-spoke-nonprod-rg-tf-eus2 | m3ispokenonprodstortfe2 | m3i-spoke-nonprod-eus2.tfstate | e0f7a316-07ce-4882-b779-61329fa5c350 |
 
 Note:
 - EastUS2 NonProd uses `m3ispokenonprodstortfe2` to remain within Azure Storage account name length limits.
+- These backend resource groups, storage accounts, and tfstate keys intentionally retain the legacy `spoke` naming (and the legacy region-last RG ordering) — they are excluded from the `spoke`→`lz`/RG-ordering naming fix applied elsewhere in this repo, so existing state continues to track the environment through the rebuild.
 
 ## Tagging Strategy
 
@@ -291,10 +292,10 @@ Resource Group tag schema:
 |---|---|
 | centralus/platform | PROD | CUS |
 | eastus2/platform | PROD | EUS2 |
-| centralus/spoke-prod | PROD | CUS |
-| centralus/spoke-nonprod | NONPROD | CUS |
-| eastus2/spoke-prod | PROD | EUS2 |
-| eastus2/spoke-nonprod | NONPROD | EUS2 |
+| centralus/lz-prod | PROD | CUS |
+| centralus/lz-nonprod | NONPROD | CUS |
+| eastus2/lz-prod | PROD | EUS2 |
+| eastus2/lz-nonprod | NONPROD | EUS2 |
 
 ### Notes
 
@@ -311,18 +312,18 @@ Resource Group tag schema:
 | EastUS2 Hub | m3i-hub-prod-eus2-rt-snet-shared-services-01 | m3i-eus2-shared-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub firewall private IP); m3i-eus2-shared-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub firewall private IP) | m3i-hub-prod-eus2-snet-shared-services-01 |
 | EastUS2 Hub | m3i-hub-prod-eus2-rt-snet-pe-01 | m3i-eus2-pe-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub firewall private IP); m3i-eus2-pe-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub firewall private IP) | m3i-hub-prod-eus2-snet-pe-01 |
 | EastUS2 Hub | m3i-hub-prod-eus2-rt-snet-azfw-01 | Default route handling on AzureFirewallSubnet is constrained by Azure platform rules and not managed as an explicit Terraform route resource; m3i-eus2-to-cus-firewall: 10.100.0.0/16 -> VirtualAppliance (other_region_firewall_private_ip, conditional) | AzureFirewallSubnet |
-| CentralUS Spoke Prod | m3i-lz-prod-cus-rt-vm-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-cus-snet-vm-01 |
-| CentralUS Spoke Prod | m3i-lz-prod-cus-rt-db-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-cus-snet-db-01 |
-| CentralUS Spoke Prod | m3i-lz-prod-cus-rt-pe-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-cus-snet-pe-01 |
-| CentralUS Spoke NonProd | m3i-lz-nonprod-cus-rt-vm-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-cus-snet-vm-01 |
-| CentralUS Spoke NonProd | m3i-lz-nonprod-cus-rt-db-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-cus-snet-db-01 |
-| CentralUS Spoke NonProd | m3i-lz-nonprod-cus-rt-pe-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-cus-snet-pe-01 |
-| EastUS2 Spoke Prod | m3i-lz-prod-eus2-rt-vm-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-eus2-snet-vm-01 |
-| EastUS2 Spoke Prod | m3i-lz-prod-eus2-rt-db-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-eus2-snet-db-01 |
-| EastUS2 Spoke Prod | m3i-lz-prod-eus2-rt-pe-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-eus2-snet-pe-01 |
-| EastUS2 Spoke NonProd | m3i-lz-nonprod-eus2-rt-vm-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-eus2-snet-vm-01 |
-| EastUS2 Spoke NonProd | m3i-lz-nonprod-eus2-rt-db-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-eus2-snet-db-01 |
-| EastUS2 Spoke NonProd | m3i-lz-nonprod-eus2-rt-pe-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-eus2-snet-pe-01 |
+| CentralUS LZ Prod | m3i-lz-prod-cus-rt-vm-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-cus-snet-vm-01 |
+| CentralUS LZ Prod | m3i-lz-prod-cus-rt-db-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-cus-snet-db-01 |
+| CentralUS LZ Prod | m3i-lz-prod-cus-rt-pe-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-cus-snet-pe-01 |
+| CentralUS LZ NonProd | m3i-lz-nonprod-cus-rt-vm-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-cus-snet-vm-01 |
+| CentralUS LZ NonProd | m3i-lz-nonprod-cus-rt-db-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-cus-snet-db-01 |
+| CentralUS LZ NonProd | m3i-lz-nonprod-cus-rt-pe-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-cus-snet-pe-01 |
+| EastUS2 LZ Prod | m3i-lz-prod-eus2-rt-vm-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-eus2-snet-vm-01 |
+| EastUS2 LZ Prod | m3i-lz-prod-eus2-rt-db-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-eus2-snet-db-01 |
+| EastUS2 LZ Prod | m3i-lz-prod-eus2-rt-pe-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-eus2-snet-pe-01 |
+| EastUS2 LZ NonProd | m3i-lz-nonprod-eus2-rt-vm-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-eus2-snet-vm-01 |
+| EastUS2 LZ NonProd | m3i-lz-nonprod-eus2-rt-db-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-eus2-snet-db-01 |
+| EastUS2 LZ NonProd | m3i-lz-nonprod-eus2-rt-pe-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-eus2-snet-pe-01 |
 
 ## NSG Inventory and Associations
 
@@ -353,7 +354,7 @@ Current model:
 | m3i-hub-prod-eus2-nsg-snet-cato-mgmt-01 | m3i-hub-prod-eus2-snet-cato-mgmt-01 |
 | m3i-hub-prod-eus2-nsg-snet-pe-01 | m3i-hub-prod-eus2-snet-pe-01 |
 
-### CentralUS Spoke Prod
+### CentralUS LZ Prod
 
 | NSG Name | Associated Subnet |
 |---|---|
@@ -361,7 +362,7 @@ Current model:
 | m3i-lz-prod-cus-nsg-db-01 | m3i-lz-prod-cus-snet-db-01 |
 | m3i-lz-prod-cus-nsg-pe-01 | m3i-lz-prod-cus-snet-pe-01 |
 
-### CentralUS Spoke NonProd
+### CentralUS LZ NonProd
 
 | NSG Name | Associated Subnet |
 |---|---|
@@ -369,7 +370,7 @@ Current model:
 | m3i-lz-nonprod-cus-nsg-db-01 | m3i-lz-nonprod-cus-snet-db-01 |
 | m3i-lz-nonprod-cus-nsg-pe-01 | m3i-lz-nonprod-cus-snet-pe-01 |
 
-### EastUS2 Spoke Prod
+### EastUS2 LZ Prod
 
 | NSG Name | Associated Subnet |
 |---|---|
@@ -377,7 +378,7 @@ Current model:
 | m3i-lz-prod-eus2-nsg-db-01 | m3i-lz-prod-eus2-snet-db-01 |
 | m3i-lz-prod-eus2-nsg-pe-01 | m3i-lz-prod-eus2-snet-pe-01 |
 
-### EastUS2 Spoke NonProd
+### EastUS2 LZ NonProd
 
 | NSG Name | Associated Subnet |
 |---|---|
