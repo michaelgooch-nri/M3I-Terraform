@@ -122,7 +122,7 @@ subnets = {
   }
 }
 
-hub_firewall_private_ip = ""  # Update with hub firewall IP after deployment
+hub_cato_private_ip     = ""  # Update with hub Cato secondary IP after deployment
 enable_key_vault        = true
 key_vault_sku           = "standard"
 
@@ -157,7 +157,7 @@ subnets = {
   }
 }
 
-hub_firewall_private_ip = ""  # Update with hub firewall IP after deployment
+hub_cato_private_ip     = ""  # Update with hub Cato secondary IP after deployment
 enable_key_vault        = true
 key_vault_sku           = "standard"
 
@@ -270,7 +270,7 @@ subnets = {
     rt_name          = "m3i-lz-prod-eus2-rt-db-01"
   }
 }
-hub_firewall_private_ip = ""  # Update with hub firewall IP after deployment
+hub_cato_private_ip     = ""  # Update with hub Cato secondary IP after deployment
 enable_key_vault        = true
 key_vault_sku           = "standard"
 
@@ -304,7 +304,7 @@ subnets = {
     rt_name          = "m3i-lz-nonprod-eus2-rt-db-01"
   }
 }
-hub_firewall_private_ip = ""  # Update with hub firewall IP after deployment
+hub_cato_private_ip     = ""  # Update with hub Cato secondary IP after deployment
 enable_key_vault        = true
 key_vault_sku           = "standard"
 

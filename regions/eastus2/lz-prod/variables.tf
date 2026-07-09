@@ -61,10 +61,10 @@ variable "enable_vnet_peering" {
   default     = true
 }
 
-variable "hub_firewall_private_ip" {
-  description = "Private IP address of the hub firewall (deployed in same region)"
+variable "hub_cato_private_ip" {
+  description = "Private IP address of the hub's Cato SD-WAN appliance secondary/floating IP (deployed in same region)"
   type        = string
-  default     = ""  # User must provide after hub firewall deployment or via tfvars
+  default     = ""  # User must provide via tfvars, or falls back to platform remote state / static default
 }
 
 variable "enable_key_vault" {

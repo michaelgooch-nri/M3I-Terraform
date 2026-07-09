@@ -30,6 +30,9 @@ locals {
   spoke_nonprod_vnet_id     = "/subscriptions/${var.spoke_nonprod_subscription_id}/resourceGroups/${local.spoke_nonprod_vnet_rg}/providers/Microsoft.Network/virtualNetworks/${local.spoke_nonprod_vnet_name}"
   other_region_hub_vnet_id  = "/subscriptions/${var.other_region_hub_subscription_id}/resourceGroups/${var.other_region_hub_resource_group}/providers/Microsoft.Network/virtualNetworks/${var.other_region_hub_vnet_name}"
 
+  # Cato SD-WAN Routing
+  hub_cato_private_ip_effective = var.hub_cato_private_ip != "" ? var.hub_cato_private_ip : cidrhost(var.subnets.cato_lan.address_prefixes[0], 6)
+
   # Firewall Naming
   hub_fw_name        = "${local.org}-${local.admin_domain}-${local.env}-fw-${local.location_abbr}"
   hub_fw_pip_name    = "${local.org}-${local.admin_domain}-${local.env}-pip-fw-${local.location_abbr}"

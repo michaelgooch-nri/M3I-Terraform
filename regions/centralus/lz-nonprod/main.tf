@@ -21,10 +21,10 @@ data "terraform_remote_state" "platform_hub" {
 }
 
 locals {
-  hub_firewall_private_ip_effective = coalesce(
-    var.hub_firewall_private_ip != "" ? var.hub_firewall_private_ip : null,
-    try(data.terraform_remote_state.platform_hub.outputs.hub_firewall_private_ip, null),
-    var.location == "centralus" ? "10.100.0.132" : "10.101.0.132"
+  hub_cato_private_ip_effective = coalesce(
+    var.hub_cato_private_ip != "" ? var.hub_cato_private_ip : null,
+    try(data.terraform_remote_state.platform_hub.outputs.hub_cato_private_ip, null),
+    var.location == "centralus" ? "10.100.0.38" : "10.101.0.38"
   )
 }
 
@@ -217,17 +217,17 @@ resource "azurerm_route_table" "spoke_vm_rt" {
 
   # Default route to hub firewall
   route {
-    name           = "m3i-cus-default-to-hub-firewall"
+    name           = "m3i-cus-default-to-hub-cato"
     address_prefix = "0.0.0.0/0"
     next_hop_type  = "VirtualAppliance"
-    next_hop_in_ip_address = local.hub_firewall_private_ip_effective
+    next_hop_in_ip_address = local.hub_cato_private_ip_effective
   }
 
   route {
-    name                   = "m3i-cus-to-eus2-via-hub-firewall"
+    name                   = "m3i-cus-to-eus2-via-hub-cato"
     address_prefix         = "10.101.0.0/16"
     next_hop_type          = "VirtualAppliance"
-    next_hop_in_ip_address = local.hub_firewall_private_ip_effective
+    next_hop_in_ip_address = local.hub_cato_private_ip_effective
   }
 }
 
@@ -245,17 +245,17 @@ resource "azurerm_route_table" "spoke_db_rt" {
   provider            = azurerm.spoke
 
   route {
-    name           = "m3i-cus-default-to-hub-firewall"
+    name           = "m3i-cus-default-to-hub-cato"
     address_prefix = "0.0.0.0/0"
     next_hop_type  = "VirtualAppliance"
-    next_hop_in_ip_address = local.hub_firewall_private_ip_effective
+    next_hop_in_ip_address = local.hub_cato_private_ip_effective
   }
 
   route {
-    name                   = "m3i-cus-to-eus2-via-hub-firewall"
+    name                   = "m3i-cus-to-eus2-via-hub-cato"
     address_prefix         = "10.101.0.0/16"
     next_hop_type          = "VirtualAppliance"
-    next_hop_in_ip_address = local.hub_firewall_private_ip_effective
+    next_hop_in_ip_address = local.hub_cato_private_ip_effective
   }
 }
 
@@ -273,17 +273,17 @@ resource "azurerm_route_table" "spoke_pe_rt" {
   provider            = azurerm.spoke
 
   route {
-    name                   = "m3i-cus-default-to-hub-firewall"
+    name                   = "m3i-cus-default-to-hub-cato"
     address_prefix         = "0.0.0.0/0"
     next_hop_type          = "VirtualAppliance"
-    next_hop_in_ip_address = local.hub_firewall_private_ip_effective
+    next_hop_in_ip_address = local.hub_cato_private_ip_effective
   }
 
   route {
-    name                   = "m3i-cus-to-eus2-via-hub-firewall"
+    name                   = "m3i-cus-to-eus2-via-hub-cato"
     address_prefix         = "10.101.0.0/16"
     next_hop_type          = "VirtualAppliance"
-    next_hop_in_ip_address = local.hub_firewall_private_ip_effective
+    next_hop_in_ip_address = local.hub_cato_private_ip_effective
   }
 }
 

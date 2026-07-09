@@ -22,7 +22,7 @@ subnets = {
     rt_name          = "m3i-lz-nonprod-eus2-rt-db-01"
   }
 }
-hub_firewall_private_ip = "10.101.0.132"
+hub_cato_private_ip     = "10.101.0.38"
 enable_key_vault        = true
 key_vault_sku           = "standard"
 
