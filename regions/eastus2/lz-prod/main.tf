@@ -1,4 +1,4 @@
-# M3I Spoke (Non-Prod) - CentralUS
+# M3I Spoke (Prod) - EastUS2
 # Main Resource Definitions for Spoke Networking and Subnets
 
 #---------------------------------------
@@ -12,11 +12,11 @@ data "azurerm_client_config" "current" {
 data "terraform_remote_state" "platform_hub" {
   backend = "azurerm"
   config = {
-    resource_group_name  = "m3i-hub-prod-rg-tf-cus"
-    storage_account_name = "m3ihubprodstortfcus"
+    resource_group_name  = "m3i-hub-prod-rg-tf-eus2"
+    storage_account_name = "m3ihubprodstortfeus2"
     container_name       = "tfstate"
-    key                  = "m3i-platform-cus.tfstate"
-    subscription_id      = "4d58273c-5176-4f3b-97d5-8d19d8ff74e8"
+    key                  = "m3i-platform-eus2.tfstate"
+    subscription_id      = "5f6a8c70-73ff-4df7-88f2-5484fbb14aff"
   }
 }
 
@@ -217,15 +217,15 @@ resource "azurerm_route_table" "spoke_vm_rt" {
 
   # Default route to hub firewall
   route {
-    name           = "m3i-cus-default-to-hub-firewall"
+    name           = "m3i-eus2-default-to-hub-firewall"
     address_prefix = "0.0.0.0/0"
     next_hop_type  = "VirtualAppliance"
     next_hop_in_ip_address = local.hub_firewall_private_ip_effective
   }
 
   route {
-    name                   = "m3i-cus-to-eus2-via-hub-firewall"
-    address_prefix         = "10.101.0.0/16"
+    name                   = "m3i-eus2-to-cus-via-hub-firewall"
+    address_prefix         = "10.100.0.0/16"
     next_hop_type          = "VirtualAppliance"
     next_hop_in_ip_address = local.hub_firewall_private_ip_effective
   }
@@ -245,15 +245,15 @@ resource "azurerm_route_table" "spoke_db_rt" {
   provider            = azurerm.spoke
 
   route {
-    name           = "m3i-cus-default-to-hub-firewall"
+    name           = "m3i-eus2-default-to-hub-firewall"
     address_prefix = "0.0.0.0/0"
     next_hop_type  = "VirtualAppliance"
     next_hop_in_ip_address = local.hub_firewall_private_ip_effective
   }
 
   route {
-    name                   = "m3i-cus-to-eus2-via-hub-firewall"
-    address_prefix         = "10.101.0.0/16"
+    name                   = "m3i-eus2-to-cus-via-hub-firewall"
+    address_prefix         = "10.100.0.0/16"
     next_hop_type          = "VirtualAppliance"
     next_hop_in_ip_address = local.hub_firewall_private_ip_effective
   }
@@ -267,21 +267,21 @@ resource "azurerm_subnet_route_table_association" "spoke_db_rt_assoc" {
 
 # Private Endpoints Subnet Route Table
 resource "azurerm_route_table" "spoke_pe_rt" {
-  name                = "m3i-lz-nonprod-cus-rt-pe-01"
+  name                = "m3i-lz-prod-eus2-rt-pe-01"
   resource_group_name = azurerm_resource_group.spoke_resource_groups["spoke_vnet_rg"].name
   location            = var.location
   provider            = azurerm.spoke
 
   route {
-    name                   = "m3i-cus-default-to-hub-firewall"
+    name                   = "m3i-eus2-default-to-hub-firewall"
     address_prefix         = "0.0.0.0/0"
     next_hop_type          = "VirtualAppliance"
     next_hop_in_ip_address = local.hub_firewall_private_ip_effective
   }
 
   route {
-    name                   = "m3i-cus-to-eus2-via-hub-firewall"
-    address_prefix         = "10.101.0.0/16"
+    name                   = "m3i-eus2-to-cus-via-hub-firewall"
+    address_prefix         = "10.100.0.0/16"
     next_hop_type          = "VirtualAppliance"
     next_hop_in_ip_address = local.hub_firewall_private_ip_effective
   }
@@ -299,7 +299,7 @@ resource "azurerm_subnet_route_table_association" "spoke_pe_rt_assoc" {
 
 resource "azurerm_key_vault" "spoke_keyvault" {
   count               = var.enable_key_vault ? 1 : 0
-  name                = "m3i-lz-nonprod-cus-kv"
+  name                = "m3i-lz-prod-eus2-keyv"
   location            = var.location
   resource_group_name = azurerm_resource_group.spoke_resource_groups["spoke_kv_rg"].name
   tenant_id           = data.azurerm_client_config.current.tenant_id
@@ -347,4 +347,5 @@ resource "azurerm_virtual_network_peering" "spoke_to_hub" {
 # Hub to Spoke peering (cross-subscription)
 # Note: This requires a separate Terraform run in the platform subscription
 # OR use a module/data source to reference the hub peering resource
+
 

@@ -579,7 +579,7 @@ resource "azurerm_backup_protected_vm" "dc_vm_backup" {
 
 resource "azurerm_key_vault" "hub_keyvault" {
   count               = var.enable_key_vault ? 1 : 0
-  name                = "m3i-hub-prod-cus-kv"
+  name                = "m3i-hub-prod-cus-keyv"
   location            = var.location
   resource_group_name = azurerm_resource_group.hub_resource_groups["hub_kv_rg"].name
   tenant_id           = data.azurerm_client_config.current.tenant_id

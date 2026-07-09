@@ -21,16 +21,16 @@
 | Subscription | VNet Name | IP Space | Subnets |
 |---|---|---|---|
 | **Platform (Hub)** | `m3i-hub-prod-cus-vnet-01` | `10.100.0.0/22` | 7 subnets |
-| **Spoke (Prod)** | `m3i-lz-prod-cus-vnet-01` | `10.100.4.0/22` | 3 subnets |
-| **Spoke (Non-Prod)** | `m3i-lz-nonprod-cus-vnet-01` | `10.100.8.0/22` | 3 subnets |
+| **LZ (Prod)** | `m3i-lz-prod-cus-vnet-01` | `10.100.4.0/22` | 3 subnets |
+| **LZ (Non-Prod)** | `m3i-lz-nonprod-cus-vnet-01` | `10.100.8.0/22` | 3 subnets |
 
 ### EastUS2 Region
 
 | Subscription | VNet Name | IP Space | Subnets |
 |---|---|---|---|
 | **Platform (Hub)** | `m3i-hub-prod-eus2-vnet-01` | `10.101.0.0/22` | 7 subnets |
-| **Spoke (Prod)** | `m3i-lz-prod-eus2-vnet-01` | `10.101.4.0/22` | 3 subnets |
-| **Spoke (Non-Prod)** | `m3i-lz-nonprod-eus2-vnet-01` | `10.101.8.0/22` | 3 subnets |
+| **LZ (Prod)** | `m3i-lz-prod-eus2-vnet-01` | `10.101.4.0/22` | 3 subnets |
+| **LZ (Non-Prod)** | `m3i-lz-nonprod-eus2-vnet-01` | `10.101.8.0/22` | 3 subnets |
 
 ---
 
@@ -60,30 +60,30 @@
 | 6 | m3i-hub-prod-eus2-snet-pe-01 | `10.101.0.192/26` | 64 | Private Endpoints |
 | 7 | m3i-hub-prod-eus2-snet-shared-services-01 | `10.101.1.0/25` | 128 | Shared Services |
 
-### Spoke (Prod & Non-Prod) Subnets - 4 subnets per spoke
+### LZ (Prod & Non-Prod) Subnets - 4 subnets per LZ
 
-#### CentralUS Spoke-Prod (10.100.4.0/22)
+#### CentralUS LZ-Prod (10.100.4.0/22)
 | Tier | Subnet Name | CIDR | IPs | Purpose |
 |---|---|---|---|---|
 | 1 | m3i-lz-prod-cus-snet-pe-01 | `10.100.4.0/26` | 64 | Private Endpoints |
 | 2 | m3i-lz-prod-cus-snet-vm-01 | `10.100.4.128/25` | 128 | Compute/VMs |
 | 3 | m3i-lz-prod-cus-snet-db-01 | `10.100.5.0/25` | 128 | Database tier |
 
-#### CentralUS Spoke-NonProd (10.100.8.0/22)
+#### CentralUS LZ-NonProd (10.100.8.0/22)
 | Tier | Subnet Name | CIDR | IPs | Purpose |
 |---|---|---|---|---|
 | 1 | m3i-lz-nonprod-cus-snet-pe-01 | `10.100.8.0/26` | 64 | Private Endpoints |
 | 2 | m3i-lz-nonprod-cus-snet-vm-01 | `10.100.8.128/25` | 128 | Compute/VMs |
 | 3 | m3i-lz-nonprod-cus-snet-db-01 | `10.100.9.0/25` | 128 | Database tier |
 
-#### EastUS2 Spoke-Prod (10.101.4.0/22)
+#### EastUS2 LZ-Prod (10.101.4.0/22)
 | Tier | Subnet Name | CIDR | IPs | Purpose |
 |---|---|---|---|---|
 | 1 | m3i-lz-prod-eus2-snet-pe-01 | `10.101.4.0/26` | 64 | Private Endpoints |
 | 2 | m3i-lz-prod-eus2-snet-vm-01 | `10.101.4.128/25` | 128 | Compute/VMs |
 | 3 | m3i-lz-prod-eus2-snet-db-01 | `10.101.5.0/25` | 128 | Database tier |
 
-#### EastUS2 Spoke-NonProd (10.101.8.0/22)
+#### EastUS2 LZ-NonProd (10.101.8.0/22)
 | Tier | Subnet Name | CIDR | IPs | Purpose |
 |---|---|---|---|---|
 | 1 | m3i-lz-nonprod-eus2-snet-pe-01 | `10.101.8.0/26` | 64 | Private Endpoints |
@@ -129,11 +129,11 @@ Once you provide the actual IP ranges, update the files:
 1. **Regional tfvars files:**
    ```bash
    regions/centralus/platform/terraform.tfvars
-   regions/centralus/spoke-prod/terraform.tfvars
-   regions/centralus/spoke-nonprod/terraform.tfvars
+   regions/centralus/lz-prod/terraform.tfvars
+   regions/centralus/lz-nonprod/terraform.tfvars
    regions/eastus2/platform/terraform.tfvars
-   regions/eastus2/spoke-prod/terraform.tfvars
-   regions/eastus2/spoke-nonprod/terraform.tfvars
+   regions/eastus2/lz-prod/terraform.tfvars
+   regions/eastus2/lz-nonprod/terraform.tfvars
    ```
 
 2. **Key variables to update:**

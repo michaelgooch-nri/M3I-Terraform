@@ -74,5 +74,5 @@ spoke_nonprod_subscription_id       = "e0f7a316-07ce-4882-b779-61329fa5c350"    
 enable_hub_to_spoke_peering        = true
 enable_hub_to_hub_peering          = true   # Enabled after CUS hub is deployed
 other_region_hub_vnet_name         = "m3i-hub-prod-cus-vnet-01"   # CentralUS hub VNet name
-other_region_hub_resource_group    = "m3i-hub-prod-rg-vnet-cus"   # CentralUS hub resource group
+other_region_hub_resource_group    = "m3i-hub-prod-cus-rg-vnet"   # CentralUS hub resource group
 other_region_hub_subscription_id   = "4d58273c-5176-4f3b-97d5-8d19d8ff74e8"   # CentralUS hub subscription

@@ -10,12 +10,12 @@ locals {
   
   # Resource Group Names
   rgs = {
-    hub_vnet_rg   = { name = "${local.org}-${local.admin_domain}-${local.env}-rg-vnet-${local.location_abbr}" }
-    hub_vm_rg     = { name = "${local.org}-${local.admin_domain}-${local.env}-rg-vm-${local.location_abbr}" }
-    hub_kv_rg     = { name = "${local.org}-${local.admin_domain}-${local.env}-rg-kv-${local.location_abbr}" }
-    hub_fw_rg     = { name = "${local.org}-${local.admin_domain}-${local.env}-rg-fw-${local.location_abbr}" }
-    hub_laws_rg   = { name = "${local.org}-${local.admin_domain}-${local.env}-rg-laws-${local.location_abbr}" }
-    hub_rsv_rg    = { name = "${local.org}-${local.admin_domain}-${local.env}-rg-rsv-${local.location_abbr}" }
+    hub_vnet_rg   = { name = "${local.org}-${local.admin_domain}-${local.env}-${local.location_abbr}-rg-vnet" }
+    hub_vm_rg     = { name = "${local.org}-${local.admin_domain}-${local.env}-${local.location_abbr}-rg-vm" }
+    hub_kv_rg     = { name = "${local.org}-${local.admin_domain}-${local.env}-${local.location_abbr}-rg-kv" }
+    hub_fw_rg     = { name = "${local.org}-${local.admin_domain}-${local.env}-${local.location_abbr}-rg-fw" }
+    hub_laws_rg   = { name = "${local.org}-${local.admin_domain}-${local.env}-${local.location_abbr}-rg-laws" }
+    hub_rsv_rg    = { name = "${local.org}-${local.admin_domain}-${local.env}-${local.location_abbr}-rg-rsv" }
   }
 
   # VNet Naming
@@ -23,9 +23,9 @@ locals {
 
   # Spoke VNet references (used for cross-subscription peering)
   spoke_prod_vnet_name      = "m3i-lz-prod-cus-vnet-01"
-  spoke_prod_vnet_rg        = "m3i-spoke-prod-rg-vnet-cus"
+  spoke_prod_vnet_rg        = "m3i-lz-prod-cus-rg-vnet"
   spoke_nonprod_vnet_name   = "m3i-lz-nonprod-cus-vnet-01"
-  spoke_nonprod_vnet_rg     = "m3i-spoke-nonprod-rg-vnet-cus"
+  spoke_nonprod_vnet_rg     = "m3i-lz-nonprod-cus-rg-vnet"
   spoke_prod_vnet_id        = "/subscriptions/${var.spoke_prod_subscription_id}/resourceGroups/${local.spoke_prod_vnet_rg}/providers/Microsoft.Network/virtualNetworks/${local.spoke_prod_vnet_name}"
   spoke_nonprod_vnet_id     = "/subscriptions/${var.spoke_nonprod_subscription_id}/resourceGroups/${local.spoke_nonprod_vnet_rg}/providers/Microsoft.Network/virtualNetworks/${local.spoke_nonprod_vnet_name}"
   other_region_hub_vnet_id  = "/subscriptions/${var.other_region_hub_subscription_id}/resourceGroups/${var.other_region_hub_resource_group}/providers/Microsoft.Network/virtualNetworks/${var.other_region_hub_vnet_name}"
