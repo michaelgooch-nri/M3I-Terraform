@@ -23,7 +23,7 @@ subnets = {
   }
 }
 
-hub_firewall_private_ip = "10.100.0.132"
+hub_cato_private_ip     = "10.100.0.38"
 enable_key_vault        = true
 key_vault_sku           = "standard"
 

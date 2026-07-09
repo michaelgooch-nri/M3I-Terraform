@@ -26,9 +26,9 @@ output "hub_firewall_id" {
   value       = null
 }
 
-output "hub_firewall_private_ip" {
-  description = "Private IP address of the Azure Firewall"
-  value       = "10.101.0.132"
+output "hub_cato_private_ip" {
+  description = "Private IP address of the local hub's Cato SD-WAN appliance (secondary/floating IP)"
+  value       = local.hub_cato_private_ip_effective
 }
 
 output "hub_shared_services_subnet_id" {

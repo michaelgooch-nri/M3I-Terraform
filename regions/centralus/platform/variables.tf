@@ -251,8 +251,8 @@ variable "other_region_hub_subscription_id" {
   default     = ""
 }
 
-variable "other_region_firewall_private_ip" {
-  description = "Private IP of the other region Azure Firewall for inter-region routing"
+variable "hub_cato_private_ip" {
+  description = "Private IP of the local hub's Cato SD-WAN appliance (secondary/floating IP in cato_lan) used as next hop for filtered routing. Defaults to the third usable IP in the cato_lan subnet if not overridden."
   type        = string
   default     = ""
 }

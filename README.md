@@ -19,7 +19,7 @@ Optional but recommended:
   - `platform` (hub)
   - `lz-prod`
   - `lz-nonprod`
-- Architecture pattern: hub-and-spoke with preserved UDR next-hop framework in each regional hub (Azure Firewall resources decommissioned)
+- Architecture pattern: hub-and-spoke with UDR next-hop framework in each regional hub, routed through Cato SD-WAN appliances (Azure Firewall resources decommissioned; `AzureFirewallSubnet` retained inert for possible future use)
 - Cross-subscription peering:
   - Spoke to hub (all spokes)
   - Hub to spoke (from hub side)
@@ -120,7 +120,7 @@ See `IP-SPACE-PLANNING.md` for detailed subnet allocation.
 - LZ VNet and subnets (`private-endpoints`, `vm`, `db`)
 - NSGs and subnet associations
 - Route tables and associations for VM/DB/Private Endpoints subnets
-- Default route `0.0.0.0/0` to the configured hub virtual-appliance next hop (auto-resolved from hub remote state output `hub_firewall_private_ip`; optional override with `hub_firewall_private_ip`)
+- Default route `0.0.0.0/0` to the configured hub Cato SD-WAN next hop (auto-resolved from hub remote state output `hub_cato_private_ip`; optional override with `hub_cato_private_ip`)
 - LZ-to-hub peering
   - `use_remote_gateways = false` (hub VPN gateway is not deployed in current baseline)
 - Key Vault per LZ (optional via flag)
@@ -134,7 +134,8 @@ See `IP-SPACE-PLANNING.md` for detailed subnet allocation.
 - DC rebuild outcome (2026-07-01): both CentralUS and EastUS2 hub DC pairs were torn down and recreated successfully on the 2022 image, followed by no-change validation plans on both platform subscriptions.
 - Hub firewall stack decommission outcome (2026-07-01): Azure Firewall, Firewall Policy, rule collection groups, diagnostics, firewall public IP, and NAT Gateway stack were removed in both platform roots.
 - Post-decommission validation (2026-07-01): both `centralus/platform` and `eastus2/platform` plans return `No changes`.
-- Spoke roots intentionally unchanged: spoke UDRs still reference legacy hub next-hop IPs (`10.100.0.132` / `10.101.0.132`) via remote-state output fallback to preserve routing structure for staged NVA cutover.
+- Spoke roots intentionally unchanged (2026-07-01): spoke UDRs referenced legacy hub next-hop IPs (`10.100.0.132` / `10.101.0.132`) via remote-state output fallback to preserve routing structure for staged NVA cutover.
+- Cato SD-WAN cutover (2026-07-09): all hub and LZ route tables repointed from the legacy firewall IPs to each region's Cato secondary/floating IP (`hub_cato_private_ip`); `AzureFirewallSubnet`'s route table reduced to a single inert placeholder route so its association succeeds.
 - Historical note: prior two-pass orchestration could fail with `RemotePeeringIsDisconnected` if spoke-side remote peerings became stale after peering toggles.
 - Proven recovery pattern used in this repo:
   1. Recreate spoke-side `spoke_to_hub` peering in affected spoke root(s) with `-replace`.
@@ -178,7 +179,7 @@ Run Terraform per root module (each directory is independent state):
 6. `regions/eastus2/lz-nonprod`
 
 Notes:
-- Spokes use `hub_firewall_private_ip` from per-root tfvars; remote-state hub firewall output remains as fallback.
+- LZ roots use `hub_cato_private_ip` from per-root tfvars; remote-state hub Cato output remains as fallback.
 - Platform peering is implemented with deterministic VNet IDs (subscription + resource group + VNet name), avoiding live cross-subscription data lookups during `plan`.
 
 ### Automated Deployment
@@ -237,8 +238,8 @@ In each deployment directory, verify:
   - `dc_vm_size` (default `Standard_D2s_v5`)
   - `dc_os_image_*`
   - `admin_password` (blank = generated and stored in Key Vault)
-- Inter-region firewall routing (hub):
-  - `other_region_firewall_private_ip` (optional override; default behavior auto-resolves from other hub remote state)
+- Cato SD-WAN routing (hub):
+  - `hub_cato_private_ip` (optional override; default behavior computes the third usable IP in `cato_lan` via `cidrhost()`)
 - Cross-region hub peering (hub):
   - `other_region_hub_vnet_name`
   - `other_region_hub_resource_group`
@@ -304,26 +305,28 @@ Resource Group tag schema:
 
 ## Route Table Matrix
 
+All routes below use `VirtualAppliance` next-hop type, pointed at the local region's Cato SD-WAN secondary/floating IP (`hub_cato_private_ip`, default `10.100.0.38` centralus / `10.101.0.38` eastus2 — the third usable address in `cato_lan`). Both the default route and the cross-region route always point at the *same local* Cato IP; Cato itself forwards cross-region traffic over the hub-to-hub peering, not Azure UDRs.
+
 | Scope | Route Table Name | Routes In Table | Applied To Subnet |
 |---|---|---|---|
-| CentralUS Hub | m3i-hub-prod-cus-rt-snet-shared-services-01 | m3i-cus-shared-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub firewall private IP); m3i-cus-shared-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub firewall private IP) | m3i-hub-prod-cus-snet-shared-services-01 |
-| CentralUS Hub | m3i-hub-prod-cus-rt-snet-pe-01 | m3i-cus-pe-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub firewall private IP); m3i-cus-pe-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub firewall private IP) | m3i-hub-prod-cus-snet-pe-01 |
-| CentralUS Hub | m3i-hub-prod-cus-rt-snet-azfw-01 | Default route handling on AzureFirewallSubnet is constrained by Azure platform rules and not managed as an explicit Terraform route resource; m3i-cus-to-eus2-firewall: 10.101.0.0/16 -> VirtualAppliance (other_region_firewall_private_ip, conditional) | AzureFirewallSubnet |
-| EastUS2 Hub | m3i-hub-prod-eus2-rt-snet-shared-services-01 | m3i-eus2-shared-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub firewall private IP); m3i-eus2-shared-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub firewall private IP) | m3i-hub-prod-eus2-snet-shared-services-01 |
-| EastUS2 Hub | m3i-hub-prod-eus2-rt-snet-pe-01 | m3i-eus2-pe-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub firewall private IP); m3i-eus2-pe-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub firewall private IP) | m3i-hub-prod-eus2-snet-pe-01 |
-| EastUS2 Hub | m3i-hub-prod-eus2-rt-snet-azfw-01 | Default route handling on AzureFirewallSubnet is constrained by Azure platform rules and not managed as an explicit Terraform route resource; m3i-eus2-to-cus-firewall: 10.100.0.0/16 -> VirtualAppliance (other_region_firewall_private_ip, conditional) | AzureFirewallSubnet |
-| CentralUS LZ Prod | m3i-lz-prod-cus-rt-vm-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-cus-snet-vm-01 |
-| CentralUS LZ Prod | m3i-lz-prod-cus-rt-db-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-cus-snet-db-01 |
-| CentralUS LZ Prod | m3i-lz-prod-cus-rt-pe-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-cus-snet-pe-01 |
-| CentralUS LZ NonProd | m3i-lz-nonprod-cus-rt-vm-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-cus-snet-vm-01 |
-| CentralUS LZ NonProd | m3i-lz-nonprod-cus-rt-db-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-cus-snet-db-01 |
-| CentralUS LZ NonProd | m3i-lz-nonprod-cus-rt-pe-01 | m3i-cus-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-cus-to-eus2-via-hub-firewall: 10.101.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-cus-snet-pe-01 |
-| EastUS2 LZ Prod | m3i-lz-prod-eus2-rt-vm-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-eus2-snet-vm-01 |
-| EastUS2 LZ Prod | m3i-lz-prod-eus2-rt-db-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-eus2-snet-db-01 |
-| EastUS2 LZ Prod | m3i-lz-prod-eus2-rt-pe-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-prod-eus2-snet-pe-01 |
-| EastUS2 LZ NonProd | m3i-lz-nonprod-eus2-rt-vm-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-eus2-snet-vm-01 |
-| EastUS2 LZ NonProd | m3i-lz-nonprod-eus2-rt-db-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-eus2-snet-db-01 |
-| EastUS2 LZ NonProd | m3i-lz-nonprod-eus2-rt-pe-01 | m3i-eus2-default-to-hub-firewall: 0.0.0.0/0 -> VirtualAppliance (hub_firewall_private_ip); m3i-eus2-to-cus-via-hub-firewall: 10.100.0.0/16 -> VirtualAppliance (hub_firewall_private_ip) | m3i-lz-nonprod-eus2-snet-pe-01 |
+| CentralUS Hub | m3i-hub-prod-cus-rt-snet-shared-services-01 | m3i-cus-shared-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-cus-shared-to-eus2-via-hub-cato: 10.101.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-hub-prod-cus-snet-shared-services-01 |
+| CentralUS Hub | m3i-hub-prod-cus-rt-snet-pe-01 | m3i-cus-pe-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-cus-pe-to-eus2-via-hub-cato: 10.101.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-hub-prod-cus-snet-pe-01 |
+| CentralUS Hub | m3i-hub-prod-cus-rt-snet-azfw-01 | m3i-cus-firewall-default-to-internet: 0.0.0.0/0 -> Internet (inert placeholder — required by Azure for any table attached to AzureFirewallSubnet; nothing lives there) | AzureFirewallSubnet |
+| EastUS2 Hub | m3i-hub-prod-eus2-rt-snet-shared-services-01 | m3i-eus2-shared-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-eus2-shared-to-cus-via-hub-cato: 10.100.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-hub-prod-eus2-snet-shared-services-01 |
+| EastUS2 Hub | m3i-hub-prod-eus2-rt-snet-pe-01 | m3i-eus2-pe-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-eus2-pe-to-cus-via-hub-cato: 10.100.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-hub-prod-eus2-snet-pe-01 |
+| EastUS2 Hub | m3i-hub-prod-eus2-rt-snet-azfw-01 | m3i-eus2-firewall-default-to-internet: 0.0.0.0/0 -> Internet (inert placeholder — required by Azure for any table attached to AzureFirewallSubnet; nothing lives there) | AzureFirewallSubnet |
+| CentralUS LZ Prod | m3i-lz-prod-cus-rt-vm-01 | m3i-cus-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-cus-to-eus2-via-hub-cato: 10.101.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-prod-cus-snet-vm-01 |
+| CentralUS LZ Prod | m3i-lz-prod-cus-rt-db-01 | m3i-cus-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-cus-to-eus2-via-hub-cato: 10.101.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-prod-cus-snet-db-01 |
+| CentralUS LZ Prod | m3i-lz-prod-cus-rt-pe-01 | m3i-cus-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-cus-to-eus2-via-hub-cato: 10.101.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-prod-cus-snet-pe-01 |
+| CentralUS LZ NonProd | m3i-lz-nonprod-cus-rt-vm-01 | m3i-cus-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-cus-to-eus2-via-hub-cato: 10.101.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-nonprod-cus-snet-vm-01 |
+| CentralUS LZ NonProd | m3i-lz-nonprod-cus-rt-db-01 | m3i-cus-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-cus-to-eus2-via-hub-cato: 10.101.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-nonprod-cus-snet-db-01 |
+| CentralUS LZ NonProd | m3i-lz-nonprod-cus-rt-pe-01 | m3i-cus-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-cus-to-eus2-via-hub-cato: 10.101.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-nonprod-cus-snet-pe-01 |
+| EastUS2 LZ Prod | m3i-lz-prod-eus2-rt-vm-01 | m3i-eus2-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-eus2-to-cus-via-hub-cato: 10.100.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-prod-eus2-snet-vm-01 |
+| EastUS2 LZ Prod | m3i-lz-prod-eus2-rt-db-01 | m3i-eus2-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-eus2-to-cus-via-hub-cato: 10.100.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-prod-eus2-snet-db-01 |
+| EastUS2 LZ Prod | m3i-lz-prod-eus2-rt-pe-01 | m3i-eus2-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-eus2-to-cus-via-hub-cato: 10.100.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-prod-eus2-snet-pe-01 |
+| EastUS2 LZ NonProd | m3i-lz-nonprod-eus2-rt-vm-01 | m3i-eus2-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-eus2-to-cus-via-hub-cato: 10.100.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-nonprod-eus2-snet-vm-01 |
+| EastUS2 LZ NonProd | m3i-lz-nonprod-eus2-rt-db-01 | m3i-eus2-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-eus2-to-cus-via-hub-cato: 10.100.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-nonprod-eus2-snet-db-01 |
+| EastUS2 LZ NonProd | m3i-lz-nonprod-eus2-rt-pe-01 | m3i-eus2-default-to-hub-cato: 0.0.0.0/0 -> VirtualAppliance (hub_cato_private_ip); m3i-eus2-to-cus-via-hub-cato: 10.100.0.0/16 -> VirtualAppliance (hub_cato_private_ip) | m3i-lz-nonprod-eus2-snet-pe-01 |
 
 ## NSG Inventory and Associations
 
@@ -393,21 +396,17 @@ By design, there are no NSGs associated to:
 
 ## Firewall and NAT Status (Current)
 
-Current state after 2026-07-01 decommission:
+Azure Firewall was decommissioned 2026-07-01; Cato SD-WAN is now the active routing/filtering NVA per region (two appliances per hub, HA via a shared secondary IP in `cato_lan`):
 
-- Azure Firewall resources are removed from both platform roots.
-- Azure Firewall Policy and rule collection groups are removed from both platform roots.
-- NAT Gateway resources on AzureFirewallSubnet are removed from both platform roots.
-- Hub and spoke route tables are intentionally retained.
-- Platform outputs still publish `hub_firewall_private_ip` as static legacy next-hop values:
-  - CentralUS: `10.100.0.132`
-  - EastUS2: `10.101.0.132`
+- Azure Firewall resources, Firewall Policy, rule collection groups, and NAT Gateway remain removed from both platform roots.
+- Hub and spoke route tables now point at each region's Cato secondary IP (`hub_cato_private_ip`) instead of the old firewall IP, for both the default route and the cross-region route.
+- `AzureFirewallSubnet` and its route table (`hub_firewall_rt`) are intentionally retained in case Azure Firewall is reintroduced later, but hold only a single inert placeholder route (`0.0.0.0/0 -> Internet`) — required by Azure for any table attached to that specific subnet, since nothing is deployed there.
+- Platform outputs now publish `hub_cato_private_ip` (default `10.100.0.38` centralus / `10.101.0.38` eastus2 — the third usable address in `cato_lan`, computed via `cidrhost()`; overridable per root if the vendor's actual IP assignment differs).
 
 ### Effective Behavior and Caveat
 
-- Terraform state is converged for the current design.
-- UDRs that still reference the legacy next-hop IPs will point to a non-existent appliance until a replacement NVA/CATO target is deployed and route next hops are repointed.
-- This was an intentional staged approach to preserve routing structure while decommissioning the managed firewall stack.
+- Terraform state is converged for the current design; all 6 roots plan clean except the intentionally-placeholder `AzureFirewallSubnet` route.
+- Provisioning the Cato appliances themselves (VMs, NICs, IP configuration) is out of scope for Terraform in this repo — vendor-installed into the existing `cato_lan`/`cato_wan`/`cato_mgmt` subnets.
 
 ## Typical Commands
 

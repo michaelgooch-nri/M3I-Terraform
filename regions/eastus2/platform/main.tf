@@ -9,21 +9,6 @@ data "azurerm_client_config" "current" {
   provider = azurerm.platform
 }
 
-data "terraform_remote_state" "other_region_hub" {
-  count   = var.enable_hub_to_hub_peering && var.other_region_hub_vnet_name != "" ? 1 : 0
-  backend = "azurerm"
-  config = {
-    resource_group_name  = "m3i-hub-prod-rg-tf-cus"
-    storage_account_name = "m3ihubprodstortfcus"
-    container_name       = "tfstate"
-    key                  = "m3i-platform-cus.tfstate"
-    subscription_id      = "4d58273c-5176-4f3b-97d5-8d19d8ff74e8"
-  }
-}
-
-locals {
-  other_region_firewall_private_ip_effective = var.other_region_firewall_private_ip != "" ? var.other_region_firewall_private_ip : (length(data.terraform_remote_state.other_region_hub) > 0 ? try(data.terraform_remote_state.other_region_hub[0].outputs.hub_firewall_private_ip, "") : "")
-}
 
 #---------------------------------------
 # Resource Groups
@@ -378,17 +363,17 @@ resource "azurerm_route_table" "hub_shared_services_rt" {
   provider            = azurerm.platform
 
   route {
-    name                   = "m3i-eus2-shared-to-hub-firewall"
+    name                   = "m3i-eus2-shared-to-hub-cato"
     address_prefix         = "0.0.0.0/0"
     next_hop_type          = "VirtualAppliance"
-    next_hop_in_ip_address = "10.101.0.132"
+    next_hop_in_ip_address = local.hub_cato_private_ip_effective
   }
 
   route {
-    name                   = "m3i-eus2-shared-to-cus-via-hub-firewall"
+    name                   = "m3i-eus2-shared-to-cus-via-hub-cato"
     address_prefix         = "10.100.0.0/16"
     next_hop_type          = "VirtualAppliance"
-    next_hop_in_ip_address = "10.101.0.132"
+    next_hop_in_ip_address = local.hub_cato_private_ip_effective
   }
 
   depends_on = [azurerm_resource_group.hub_resource_groups]
@@ -407,17 +392,17 @@ resource "azurerm_route_table" "hub_private_endpoints_rt" {
   provider            = azurerm.platform
 
   route {
-    name                   = "m3i-eus2-pe-to-hub-firewall"
+    name                   = "m3i-eus2-pe-to-hub-cato"
     address_prefix         = "0.0.0.0/0"
     next_hop_type          = "VirtualAppliance"
-    next_hop_in_ip_address = "10.101.0.132"
+    next_hop_in_ip_address = local.hub_cato_private_ip_effective
   }
 
   route {
-    name                   = "m3i-eus2-pe-to-cus-via-hub-firewall"
+    name                   = "m3i-eus2-pe-to-cus-via-hub-cato"
     address_prefix         = "10.100.0.0/16"
     next_hop_type          = "VirtualAppliance"
-    next_hop_in_ip_address = "10.101.0.132"
+    next_hop_in_ip_address = local.hub_cato_private_ip_effective
   }
 
   depends_on = [azurerm_resource_group.hub_resource_groups]
@@ -443,14 +428,12 @@ resource "azurerm_route_table" "hub_firewall_rt" {
   depends_on = [azurerm_resource_group.hub_resource_groups]
 }
 
-resource "azurerm_route" "hub_firewall_to_other_region" {
-  count               = local.other_region_firewall_private_ip_effective != "" ? 1 : 0
-  name                = "m3i-eus2-to-cus-firewall"
+resource "azurerm_route" "hub_firewall_default_to_internet" {
+  name                = "m3i-eus2-firewall-default-to-internet"
   resource_group_name = azurerm_resource_group.hub_resource_groups["hub_vnet_rg"].name
   route_table_name    = azurerm_route_table.hub_firewall_rt.name
-  address_prefix      = "10.100.0.0/16"
-  next_hop_type       = "VirtualAppliance"
-  next_hop_in_ip_address = local.other_region_firewall_private_ip_effective
+  address_prefix      = "0.0.0.0/0"
+  next_hop_type       = "Internet"
   provider            = azurerm.platform
 }
 
@@ -458,6 +441,8 @@ resource "azurerm_subnet_route_table_association" "hub_firewall_rt_assoc" {
   subnet_id      = azurerm_subnet.hub_firewall_subnet.id
   route_table_id = azurerm_route_table.hub_firewall_rt.id
   provider       = azurerm.platform
+
+  depends_on = [azurerm_route.hub_firewall_default_to_internet]
 }
 
 #---------------------------------------
