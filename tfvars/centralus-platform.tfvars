@@ -11,6 +11,7 @@ subnets = {
     name             = "m3i-hub-prod-cus-snet-cato-lan-01"
     address_prefixes = ["10.100.0.32/27"]
     nsg_name         = "m3i-hub-prod-cus-nsg-snet-cato-lan-01"
+    rt_name          = "m3i-hub-prod-cus-rt-snet-cato-lan-01"
   }
   cato_wan = {
     name             = "m3i-hub-prod-cus-snet-cato-wan-01"
@@ -76,3 +77,4 @@ enable_hub_to_hub_peering          = true
 other_region_hub_vnet_name         = "m3i-hub-prod-eus2-vnet-01"
 other_region_hub_resource_group    = "m3i-hub-prod-eus2-rg-vnet"
 other_region_hub_subscription_id   = "5f6a8c70-73ff-4df7-88f2-5484fbb14aff"
+other_region_cato_private_ip       = "10.101.0.38"

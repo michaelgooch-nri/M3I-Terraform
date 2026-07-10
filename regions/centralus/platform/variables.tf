@@ -38,7 +38,7 @@ variable "subnets" {
       name             = "m3i-hub-prod-cus-snet-cato-lan-01"
       address_prefixes = ["10.100.0.32/27"]
       nsg_name         = "m3i-hub-prod-cus-nsg-snet-cato-lan-01"
-      rt_name          = ""
+      rt_name          = "m3i-hub-prod-cus-rt-snet-cato-lan-01"
     }
     cato_wan = {
       name             = "m3i-hub-prod-cus-snet-cato-wan-01"
@@ -253,6 +253,12 @@ variable "other_region_hub_subscription_id" {
 
 variable "hub_cato_private_ip" {
   description = "Private IP of the local hub's Cato SD-WAN appliance (secondary/floating IP in cato_lan) used as next hop for filtered routing. Defaults to the third usable IP in the cato_lan subnet if not overridden."
+  type        = string
+  default     = ""
+}
+
+variable "other_region_cato_private_ip" {
+  description = "Private IP of the other region's Cato SD-WAN appliance (secondary/floating IP in its cato_lan), used as the cross-region next hop on this hub's cato_lan route table"
   type        = string
   default     = ""
 }
