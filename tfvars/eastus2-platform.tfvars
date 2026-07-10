@@ -11,6 +11,7 @@ subnets = {
     name             = "m3i-hub-prod-eus2-snet-cato-lan-01"
     address_prefixes = ["10.101.0.32/27"]
     nsg_name         = "m3i-hub-prod-eus2-nsg-snet-cato-lan-01"
+    rt_name          = "m3i-hub-prod-eus2-rt-snet-cato-lan-01"
   }
   cato_wan = {
     name             = "m3i-hub-prod-eus2-snet-cato-wan-01"
@@ -76,3 +77,4 @@ enable_hub_to_hub_peering          = true   # Enabled after CUS hub is deployed
 other_region_hub_vnet_name         = "m3i-hub-prod-cus-vnet-01"   # CentralUS hub VNet name
 other_region_hub_resource_group    = "m3i-hub-prod-cus-rg-vnet"   # CentralUS hub resource group
 other_region_hub_subscription_id   = "4d58273c-5176-4f3b-97d5-8d19d8ff74e8"   # CentralUS hub subscription
+other_region_cato_private_ip       = "10.100.0.38"   # CentralUS hub Cato secondary IP

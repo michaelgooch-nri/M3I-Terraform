@@ -356,6 +356,38 @@ resource "azurerm_subnet_network_security_group_association" "hub_private_endpoi
 # Route Tables (UDRs)
 #---------------------------------------
 
+# Cato LAN Subnet Route Table
+# Provides cross-region reachability beyond the hub-to-hub peering's own /22:
+# VNet peering isn't transitive, so cato_lan only has default reachability to the
+# other region's hub /22, not its lz-prod/lz-nonprod spokes. This route lets the
+# local Cato appliance reach the far region's Cato, which then delivers onward
+# using its own hub's peering to its local lz spokes.
+resource "azurerm_route_table" "hub_cato_lan_rt" {
+  name                = var.subnets.cato_lan.rt_name
+  resource_group_name = azurerm_resource_group.hub_resource_groups["hub_vnet_rg"].name
+  location            = var.location
+  provider            = azurerm.platform
+
+  depends_on = [azurerm_resource_group.hub_resource_groups]
+}
+
+resource "azurerm_route" "hub_cato_lan_to_other_region" {
+  count               = var.other_region_cato_private_ip != "" ? 1 : 0
+  name                = "m3i-cus-cato-lan-to-eus2-cato"
+  resource_group_name = azurerm_resource_group.hub_resource_groups["hub_vnet_rg"].name
+  route_table_name    = azurerm_route_table.hub_cato_lan_rt.name
+  address_prefix      = "10.101.0.0/16"
+  next_hop_type       = "VirtualAppliance"
+  next_hop_in_ip_address = var.other_region_cato_private_ip
+  provider            = azurerm.platform
+}
+
+resource "azurerm_subnet_route_table_association" "hub_cato_lan_rt_assoc" {
+  subnet_id      = azurerm_subnet.hub_cato_lan_subnet.id
+  route_table_id = azurerm_route_table.hub_cato_lan_rt.id
+  provider       = azurerm.platform
+}
+
 resource "azurerm_route_table" "hub_shared_services_rt" {
   name                = var.subnets.shared_services.rt_name
   resource_group_name = azurerm_resource_group.hub_resource_groups["hub_vnet_rg"].name
